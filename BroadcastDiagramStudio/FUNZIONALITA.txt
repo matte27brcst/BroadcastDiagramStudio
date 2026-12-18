@@ -26,16 +26,12 @@ SCHEMA A BLOCCHI
 - Collega nodi porta-porta in modalita "Collega": il cavo e' sempre
   agganciato alle due porte giuste.
 - Tipi di segnale con colore e tratteggio: analogico, digitale AES/EBU,
-  MPX, rete/Dante, video, LAN/dati, GPI/GPO, personalizzato.
-- Preset di colore dei cavi personali: si salvano dal pannello della
-  linea e si richiamano con un clic.
+  MPX, rete/Dante, video, personalizzato.
 - Codici cavo automatici C-01, C-02... oppure codice scritto a mano.
 - Blocchi software (streamer, DSP, playout) agganciabili a un blocco
   hardware; il collegamento viene riportato nel PDF.
-- Porte di ingresso e uscita: si aggiungono, si duplicano e si possono
-  eliminare tutte (anche restare senza nessun ingresso o uscita).
-- Blocchi nota con testo libero su piu' righe; il PDF rispetta gli a capo.
-- Blocchi personalizzati salvabili, duplicazione, libreria di icone e colori.
+- Blocchi nota, blocchi personalizzati salvabili, duplicazione, libreria
+  di icone e colori.
 
 
 MODALITA' DI LAVORO E VISTA
@@ -60,14 +56,7 @@ ARMADI RACK 19"
   degli ingombri e del peso, profondita' in mm.
 - Ogni apparato si collega al blocco dello schema: porte, connettori e
   codici cavo vengono riportati nella distinta.
-- Unita' totali anche fuori standard (per esempio 3U) oltre ai valori
-  predefiniti.
-- Apparati diversi su fronte e retro nella stessa unita' (per esempio uno
-  switch sul fronte e una ciabatta elettrica dietro).
-- Apparati interni: occupano le U ma non si vedono nelle due viste.
-- Note dell'armadio con testo su piu' righe.
 - Note libere sul canvas affianco agli armadi.
-- Annulla dedicato alla vista armadi: non tocca lo schema.
 - Da zero a quanti armadi servono: il progetto puo' restare anche senza
   armadi, e si possono eliminare tutti.
 

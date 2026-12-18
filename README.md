@@ -43,6 +43,8 @@ Schemi a blocchi con porte e cavi codificati · armadi rack con fronte/retro · 
 
 - **Nel browser (nessuna installazione):** apri [`BroadcastDiagramStudio.html`](BroadcastDiagramStudio.html) con Chrome, Edge o Firefox. Il file contiene già tutte le librerie: funziona offline.
 - **App desktop (Windows 10/11):** apri `BroadcastDiagramStudio/BroadcastDiagramStudio.sln` in Visual Studio 2022 ed esegui, oppure doppio clic su `BroadcastDiagramStudio/Build-Release.bat` e poi avvia `bin\Release\net8.0-windows\BroadcastDiagramStudio.exe`. Nessuna installazione e nessuna connessione richiesta; il pacchetto NuGet di WebView2 è incluso nella cartella `packages`.
+- **App desktop già compilata (.NET 8, Windows):** scarica [`release/BroadcastDiagramStudio V7.rar`](release/BroadcastDiagramStudio%20V7.rar), estrailo e avvia `BroadcastDiagramStudio.exe`. Contiene anche l'interfaccia `www/`.
+- **Visualizzatore Android (solo visualizzazione):** scarica [`android/BroadcastDiagramViewer-2.2.apk`](android/BroadcastDiagramViewer-2.2.apk) e installalo sul telefono (sono ammessi i sorgenti esterni). Legge i progetti JSON e mostra schemi e armadi rack.
 
 ## Struttura del progetto
 
@@ -57,6 +59,8 @@ BroadcastDiagramStudio/               sorgenti app desktop
 ├─ AI/                                 prompt, formato JSON ed esempio per le AI
 └─ FUNZIONALITA.txt                    elenco completo delle funzioni
 BroadcastDiagramStudio.html           versione web in un unico file (CDN + moduli inline)
+release/BroadcastDiagramStudio V7.rar app desktop già compilata (.NET 8, Windows)
+android/BroadcastDiagramViewer-2.2.apk visualizzatore Android (solo visualizzazione)
 docs/                                 pagina del progetto (GitHub Pages)
 ```
 

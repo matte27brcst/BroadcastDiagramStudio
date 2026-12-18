@@ -45,10 +45,10 @@ BLOCCO (nodes[])
 - "id" univoco; "fromNode"/"toNode" dei cavi devono citare questi id.
 - "type" scegliendo da questo elenco:
   Audio: SOURCE, MICS, PLAYERS, MIXER, PROCESSOR, SOUNDCARD, WORKSTATION, HEADPHONES
-  Routing: MATRIX_NODE, DISTRIBUTOR, SPLITTER, AUDIO_CONVERTER, AMP, ACTIVE_SPEAKERS, PASSIVE_SPEAKERS
+  Routing: MATRIX_NODE, DISTRIBUTOR, SPLITTER, AMP, ACTIVE_SPEAKERS, PASSIVE_SPEAKERS
   RF: CODEC_IP, RDS, TRANSMITTER_ANALOG
   Rete: ROUTER, ETHERNET_SWITCH, MODEM_4G_5G, WIFI_AP, FIREWALL, UPS
-  Video: CAMERA, PTZ, VIDEO_MIXER, NDI_CODEC, VIDEO_ENCODER, VIDEO_MATRIX, MONITOR_SCREEN, VIDEO_CONVERTER
+  Video: CAMERA, PTZ, VIDEO_MIXER, NDI_CODEC, VIDEO_ENCODER, VIDEO_MATRIX
   Software: APP_STREAMER, APP_DSP, APP_VIRTUAL_MIXER, APP_AUTOMATION, APP_VIDEO_SUITE, APP_NET_MONITOR
   Altro: NOTE, GENERIC
 - "color": green, orange, purple, network, video, accent, red, slate.
@@ -82,8 +82,6 @@ CAVO (connections[])
   MPX      -> color "#ffcc00", dash "6,4"    (composito FM + RDS)
   IP_DANTE -> color "#00e676", dash "none"   (rete, Dante, AES67, AoIP)
   VIDEO    -> color "#ec4899", dash "none"   (SDI, HDMI, NDI)
-  LAN_DATA -> color "#3b82f6", dash "none"   (LAN, dati di rete)
-  GPI_GPO  -> color "#f97316", dash "2,2"    (GPI/GPO, tally, controlli)
   CUSTOM   -> color "#ab47bc", dash "none"   (solo se nessuno degli altri va bene)
 - "arrow": "end" (default), "start", "both", "none".
 - Una stessa uscita puo alimentare piu ingressi (colleghi lo stesso fromNode+fromPort
