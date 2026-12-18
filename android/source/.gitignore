@@ -1,0 +1,19 @@
+# Ambiente di compilazione e risultati della build (si rigenerano)
+.android-build/tools/
+.android-build/sdk/
+build/gen/
+build/classes/
+build/dex/
+build/flat/
+build/res.zip
+build/base.apk
+build/unsigned.apk
+build/aligned.apk
+build/verify/
+build/tmp/
+build/sources.txt
+build/classes.txt
+.android-build/viewer-src/
+app/assets/vendor/
+*.apk
+*.idsig

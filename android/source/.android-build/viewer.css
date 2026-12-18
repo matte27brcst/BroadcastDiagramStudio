@@ -1,0 +1,610 @@
+/* =====================================================================
+   Broadcast Diagram Viewer — sola lettura
+   Nasconde i comandi di editing e adatta toolbar, home e vista rack
+   a schemi e telefoni, senza toccare il codice del modulo rack.
+   ===================================================================== */
+
+body.bds-viewer #left-sidebar-palette,
+body.bds-viewer #right-sidebar-inspector,
+body.bds-viewer #btn-mode-select,
+body.bds-viewer #btn-mode-connect,
+body.bds-viewer #btn-mode-pan,
+body.bds-viewer #btn-top-undo,
+body.bds-viewer #btn-top-ai,
+body.bds-viewer #btn-top-new,
+body.bds-viewer #btn-top-autolayout,
+body.bds-viewer #btn-top-save,
+body.bds-viewer #btn-top-save-as,
+body.bds-viewer #ai-chat-drawer,
+body.bds-viewer #new-project-modal,
+body.bds-viewer #bds-toolbar button[onclick*="exportPDF"],
+body.bds-viewer #bds-toolbar button[onclick*="exportJSON"],
+body.bds-viewer .no-export,
+body.bds-viewer #adobe-home-screen [onclick*="homeStartNewProject"],
+body.bds-viewer #adobe-home-screen [onclick*="switchHomeTab('templates')"],
+body.bds-viewer #home-tab-templates {
+    display: none !important;
+}
+
+/* ---------------------------------------------------------------- */
+/* Toolbar: mai tagliata, si adatta fino al telefono                */
+/* ---------------------------------------------------------------- */
+#bds-toolbar {
+    flex-wrap: wrap;
+    height: auto !important;
+    max-height: none !important;
+    row-gap: .45rem;
+}
+#bds-toolbar > div:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+#bds-toolbar #project-title-input,
+#bds-toolbar #project-subtitle-input {
+    width: 100% !important;
+    max-width: 22rem;
+    min-width: 0;
+    cursor: default;
+}
+#bds-toolbar #project-title-input:focus,
+#bds-toolbar #project-subtitle-input:focus {
+    border-color: rgba(42, 50, 66, .6) !important;
+    background: rgba(12, 15, 20, .8) !important;
+}
+#bds-toolbar > div:last-child {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: .4rem;
+    row-gap: .4rem;
+    min-width: 0;
+}
+#bds-toolbar > div:last-child > * {
+    margin-left: 0 !important;
+}
+#bds-toolbar .h-6.w-px {
+    height: 1.1rem !important;
+    align-self: center;
+}
+
+@media (max-width: 700px) {
+    #bds-toolbar {
+        padding: .45rem .6rem;
+        gap: .4rem;
+    }
+    #bds-toolbar > div:first-child {
+        flex: 1 1 100%;
+    }
+    #bds-toolbar #project-subtitle-input {
+        display: none !important;
+    }
+    #bds-toolbar #project-title-input {
+        max-width: none;
+        font-size: 14px;
+    }
+    #bds-toolbar > div:last-child {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    #bds-toolbar .h-6.w-px {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    #bds-toolbar > div:last-child > button,
+    #bds-toolbar > div:last-child > label {
+        font-size: 0 !important;
+        gap: 0;
+        padding: 8px;
+        min-width: 34px;
+        justify-content: center;
+    }
+    #bds-toolbar > div:last-child > button i,
+    #bds-toolbar > div:last-child > label i {
+        font-size: 13px !important;
+    }
+    #bds-toolbar #btn-mode-view {
+        font-size: 10px !important;
+        gap: 4px;
+        padding: 6px 8px;
+    }
+    #bds-toolbar #btn-mode-view i {
+        font-size: 10px !important;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Schermata iniziale: su telefono solo elenco recenti              */
+/* ---------------------------------------------------------------- */
+@media (max-width: 900px) {
+    #adobe-home-screen > header {
+        height: auto !important;
+        flex-wrap: wrap;
+        gap: .5rem;
+        padding: .5rem .75rem;
+    }
+    #adobe-home-screen > header > div:last-child {
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+    #adobe-home-screen > .flex-1.flex.overflow-hidden {
+        flex-direction: column;
+    }
+    #adobe-home-screen aside {
+        display: none;
+    }
+    #adobe-home-screen main {
+        padding: 1rem;
+    }
+    #adobe-home-screen #home-cards-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* HUD esplora e minimappa sul telefono                             */
+/* ---------------------------------------------------------------- */
+@media (max-width: 700px) {
+    #explore-hud {
+        left: auto !important;
+        right: .5rem !important;
+        top: .5rem !important;
+        transform: none !important;
+        justify-content: flex-end;
+        gap: .3rem;
+        padding: .3rem .35rem;
+        max-width: calc(100vw - 1rem);
+    }
+    #explore-hud .text-slate-400 {
+        display: none;
+    }
+    #explore-hud > span:first-child {
+        display: none;
+    }
+    #explore-hud button {
+        font-size: 9px;
+        padding: .25rem .35rem;
+    }
+    #minimap-wrapper {
+        display: none;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Zoom flottante in basso a destra                                 */
+/* ---------------------------------------------------------------- */
+#bds-zoom-fab {
+    position: fixed;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 16px;
+    background: rgba(12, 15, 20, .84);
+    border: 1px solid rgba(42, 50, 66, .95);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .5);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+#bds-zoom-fab.bds-hidden {
+    display: none !important;
+}
+#bds-zoom-fab button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid rgba(42, 50, 66, .9);
+    background: rgba(26, 32, 44, .95);
+    color: #e2e8f0;
+    font-size: 13px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+#bds-zoom-fab button:hover {
+    background: #2a3242;
+    border-color: rgba(0, 229, 255, .5);
+    color: #fff;
+}
+#bds-zoom-fab button:active {
+    transform: scale(.96);
+}
+#bds-zoom-fab #bds-zoom-fit {
+    width: 46px;
+    height: 26px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #00e5ff;
+    background: rgba(0, 229, 255, .1);
+    border-color: rgba(0, 229, 255, .35);
+}
+#bds-zoom-fab #bds-zoom-fit:hover {
+    background: rgba(0, 229, 255, .2);
+    color: #e0f7ff;
+}
+
+@media (max-width: 560px) {
+    #bds-zoom-fab {
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        gap: 5px;
+        padding: 5px;
+    }
+    #bds-zoom-fab button {
+        width: 40px;
+        height: 40px;
+    }
+    #bds-zoom-fab #bds-zoom-fit {
+        width: 44px;
+        height: 24px;
+        font-size: 10px;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Overlay "nessuno schema aperto"                                  */
+/* ---------------------------------------------------------------- */
+#bds-viewer-empty {
+    position: absolute;
+    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    padding: 1.5rem;
+    text-align: center;
+    pointer-events: none;
+}
+#bds-viewer-empty.bds-hidden {
+    display: none;
+}
+#bds-viewer-empty .bds-ve-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00e5ff;
+    background: rgba(0, 229, 255, .1);
+    border: 1px solid rgba(0, 229, 255, .35);
+    font-size: 22px;
+}
+#bds-viewer-empty .bds-ve-title {
+    color: #e2e8f0;
+    font-size: 15px;
+    font-weight: 700;
+}
+#bds-viewer-empty .bds-ve-sub {
+    color: #7f94ad;
+    font-size: 12px;
+    line-height: 1.5;
+    max-width: 30rem;
+}
+#bds-viewer-empty button {
+    pointer-events: auto;
+    margin-top: .35rem;
+    padding: .55rem 1rem;
+    border-radius: .5rem;
+    border: 1px solid rgba(0, 229, 255, .45);
+    background: rgba(0, 229, 255, .16);
+    color: #a5f3fc;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+#bds-viewer-empty button:hover {
+    background: rgba(0, 229, 255, .26);
+    color: #e0f7ff;
+}
+
+/* ---------------------------------------------------------------- */
+/* Scheda dettagli blocco (selezione nello schema)                  */
+/* ---------------------------------------------------------------- */
+#bds-dt-sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%) translateY(112%);
+    width: 100%;
+    max-width: 640px;
+    max-height: 62vh;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 19, 27, .98);
+    border: 1px solid rgba(42, 50, 66, .95);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, .55);
+    color: #e2e8f0;
+    transition: transform .2s ease;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+#bds-dt-sheet.bds-open {
+    transform: translateX(-50%) translateY(0);
+}
+#bds-dt-sheet .bds-dt-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .8rem 1rem;
+    border-bottom: 1px solid rgba(42, 50, 66, .7);
+    flex: 0 0 auto;
+}
+#bds-dt-sheet .bds-dt-heading {
+    min-width: 0;
+}
+#bds-dt-sheet .bds-dt-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #7f94ad;
+}
+#bds-dt-sheet .bds-dt-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+#bds-dt-sheet #bds-dt-close {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    border: 1px solid rgba(42, 50, 66, .9);
+    background: rgba(26, 32, 44, .95);
+    color: #a9b8ca;
+    cursor: pointer;
+}
+#bds-dt-sheet #bds-dt-close:hover {
+    color: #fff;
+    border-color: rgba(0, 229, 255, .45);
+}
+#bds-dt-sheet .bds-dt-body {
+    padding: .85rem 1rem 1.1rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+}
+#bds-dt-sheet .bds-dt-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+#bds-dt-sheet .bds-dt-badge {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(0, 229, 255, .12);
+    border: 1px solid rgba(0, 229, 255, .35);
+    color: #67e8f9;
+}
+#bds-dt-sheet .bds-dt-counts {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: #7f94ad;
+}
+#bds-dt-sheet .bds-dt-sub {
+    color: #a9b8ca;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+#bds-dt-sheet .bds-dt-host {
+    font-size: 11px;
+    color: #67e8f9;
+}
+#bds-dt-sheet .bds-dt-sec {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+}
+#bds-dt-sheet .bds-dt-label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #7f94ad;
+    font-weight: 700;
+}
+#bds-dt-sheet .bds-dt-port {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .15rem .5rem;
+    padding: .4rem .55rem;
+    border-radius: 9px;
+    background: rgba(10, 18, 32, .9);
+    border: 1px solid rgba(42, 50, 66, .7);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+#bds-dt-sheet .bds-dt-port-name {
+    color: #e2e8f0;
+    font-weight: 600;
+}
+#bds-dt-sheet .bds-dt-port-alias,
+#bds-dt-sheet .bds-dt-port-conn {
+    font-size: 10px;
+    color: #8fa3bb;
+}
+#bds-dt-sheet .bds-dt-port-conn {
+    margin-left: auto;
+    color: #67e8f9;
+}
+#bds-dt-sheet .bds-dt-line {
+    padding: .5rem .6rem;
+    border-radius: 10px;
+    background: rgba(10, 18, 32, .95);
+    border: 1px solid rgba(42, 50, 66, .7);
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    font-size: 11px;
+}
+#bds-dt-sheet .bds-dt-line-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+}
+#bds-dt-sheet .bds-dt-dir.is-out { color: #00e676; }
+#bds-dt-sheet .bds-dt-dir.is-in { color: #00e5ff; }
+#bds-dt-sheet .bds-dt-code { color: #67e8f9; }
+#bds-dt-sheet .bds-dt-other {
+    color: #fff;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+#bds-dt-sheet .bds-dt-line-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .1rem .6rem;
+    font-size: 10px;
+    color: #8fa3bb;
+}
+#bds-dt-sheet .bds-dt-line-meta strong { color: #cbd5e1; }
+#bds-dt-sheet .bds-dt-empty {
+    padding: .5rem .6rem;
+    border-radius: 9px;
+    background: rgba(10, 18, 32, .6);
+    border: 1px solid rgba(42, 50, 66, .5);
+    color: #7f94ad;
+    font-style: italic;
+    font-size: 11px;
+}
+body.bds-sheet-open #bds-zoom-fab {
+    display: none !important;
+}
+
+@media (max-width: 560px) {
+    #bds-dt-sheet {
+        max-width: none;
+        max-height: 66vh;
+    }
+}
+
+/* ---------------------------------------------------------------- */
+/* Vista armadi rack: niente palette, niente comandi di modifica    */
+/* ---------------------------------------------------------------- */
+/* Il pinch sul canvas armadi lo gestisce il modulo rack: la pagina  */
+/* non deve ingrandirsi come una webapp qualsiasi.                   */
+body.bds-viewer #bds-rack-view .rk-scroll {
+    touch-action: none;
+    overscroll-behavior: contain;
+}
+
+body.bds-viewer #bds-rack-view .rk-side {
+    display: none !important;
+}
+body.bds-viewer #bds-rack-view [data-rk-action="add-rack"],
+body.bds-viewer #bds-rack-view [data-rk-action="auto-place"],
+body.bds-viewer #bds-rack-view [data-rk-action="add-note"],
+body.bds-viewer #bds-rack-view [data-rk-action="delete-rack"],
+body.bds-viewer #bds-rack-view [data-rk-action="save-custom"],
+body.bds-viewer #bds-rack-view [data-rk-action="duplicate-item"],
+body.bds-viewer #bds-rack-view [data-rk-action="delete-item"],
+body.bds-viewer #bds-rack-view [data-rk-action="import-node"],
+body.bds-viewer #bds-rack-view .rk-note-del,
+body.bds-viewer #bds-rack-view .rk-actions,
+body.bds-viewer #bds-rack-view .rk-empty-hint {
+    display: none !important;
+}
+body.bds-viewer #bds-rack-view .rk-head,
+body.bds-viewer #bds-rack-view .rk-note-head,
+body.bds-viewer #bds-rack-view .rk-item {
+    cursor: pointer;
+}
+body.bds-viewer #bds-rack-view .rk-insp-body input,
+body.bds-viewer #bds-rack-view .rk-insp-body select,
+body.bds-viewer #bds-rack-view .rk-insp-body textarea {
+    pointer-events: none;
+    caret-color: transparent;
+}
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-inp,
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-sel,
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-txt {
+    color: #cbd5e1;
+    background: #0a1220;
+    min-width: 0;
+}
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-field {
+    min-width: 0;
+}
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-row2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.bds-viewer #bds-rack-view .rk-insp-body .rk-row3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+body.bds-viewer #bds-rack-view .rk-rack-notes-txt,
+body.bds-viewer #bds-rack-view .rk-note-text {
+    pointer-events: none;
+    caret-color: transparent;
+    resize: none;
+}
+body.bds-viewer #bds-rack-view .rk-details-btn {
+    display: none;
+}
+/* La modalità Esplora nasconde l'ispettore: al viewer serve per consultare
+   specifiche e cablaggio, quindi lo manteniamo (su telefono è a scomparsa). */
+body.bds-viewer #bds-rack-view.rk-focus .rk-insp {
+    display: flex !important;
+}
+
+@media (max-width: 1100px) {
+    body.bds-viewer #bds-rack-view {
+        position: relative;
+        overflow: hidden;
+    }
+    body.bds-viewer #bds-rack-view .rk-main {
+        min-width: 0;
+    }
+    body.bds-viewer #bds-rack-view .rk-insp {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        width: min(340px, 90vw);
+        flex: 0 0 auto;
+        transform: translateX(105%);
+        transition: transform .18s ease;
+        box-shadow: -12px 0 32px rgba(0, 0, 0, .55);
+    }
+    body.bds-viewer #bds-rack-view .rk-insp.rk-open {
+        transform: translateX(0);
+    }
+    body.bds-viewer #bds-rack-view .rk-details-btn {
+        display: inline-flex;
+    }
+}

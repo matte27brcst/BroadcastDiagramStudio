@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Broadcast Diagram Viewer</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎛️</text></svg>">
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="vendor/tailwind.css">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="vendor/fonts.css">
+    <link rel="stylesheet" href="vendor/viewer.css">
+    <!-- Google Fonts -->
+    
+    <!-- jsPDF for PDF Export -->
+    
+    <!-- html2canvas for 100% faithful graphical PDF export -->
+    
+    
+    <script src="vendor/home.js"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0c0f14; }
+        ::-webkit-scrollbar-thumb { background: #2a3242; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3d485e; }
+
+        .grid-bg {
+            background-color: #0c0f14;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0),
+                radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+            background-size: 24px 24px, 12px 12px;
+            background-position: 0 0, 6px 6px;
+        }
+
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .connection-hitbox {
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+        .connection-line {
+            transition: stroke 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
+            pointer-events: none;
+        }
+        .connection-group {
+            cursor: pointer;
+        }
+        .connection-group:hover .connection-line {
+            stroke-width: 4.5px;
+            filter: drop-shadow(0 0 8px rgba(0,229,255,0.85));
+        }
+        .connection-group.selected .connection-line {
+            stroke-width: 5px;
+            filter: drop-shadow(0 0 12px rgba(255,107,0,0.95));
+        }
+
+        .node-title-text {
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        .node-subtitle-text {
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        .node-dimmed {
+            opacity: 0.16 !important;
+            filter: grayscale(85%);
+            transition: opacity 0.2s ease, filter 0.2s ease;
+        }
+        .node-focused {
+            ring: 2px solid #00e5ff;
+            box-shadow: 0 0 24px rgba(0, 229, 255, 0.35) !important;
+            opacity: 1 !important;
+            transition: opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+        .conn-dimmed {
+            opacity: 0.08 !important;
+            transition: opacity 0.2s ease;
+        }
+        .conn-focused .connection-line {
+            stroke-width: 4px !important;
+            filter: drop-shadow(0 0 8px rgba(0,229,255,0.85));
+        }
+
+        /* --- Simboli dei connettori fisici sulle porte --- */
+        .port-pin {
+            line-height: 0;
+            color: #94a3b8;
+            transition: filter 0.15s ease, color 0.15s ease;
+        }
+        .port-pin svg { display: block; }
+        .group:hover .port-pin {
+            filter: brightness(1.45) drop-shadow(0 0 4px currentColor);
+        }
+        .port-pin-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            border: 2px solid #94a3b8;
+            background-color: #0c0f14;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .group:hover .port-pin-dot {
+            border-color: #00e5ff;
+            background-color: #00e5ff;
+        }
+
+        #adobe-home-screen {
+            background: radial-gradient(circle at 15% 15%, rgba(0, 229, 255, 0.08), transparent 42%),
+                        radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.09), transparent 45%),
+                        #0b0e14;
+        }
+        .adobe-nav-item.active {
+            background: rgba(0, 229, 255, 0.14);
+            color: #00e5ff;
+            border-color: rgba(0, 229, 255, 0.35);
+        }
+        .recent-card {
+            background: linear-gradient(180deg, rgba(25, 31, 42, 0.96) 0%, rgba(18, 22, 31, 0.98) 100%);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .recent-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(0, 229, 255, 0.55);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+    </style>
+    <style>
+        html, body { height: 100%; }
+        @supports (height: 100dvh) { html, body { height: 100dvh; } }
+    </style>
+</head>
+<body class="bg-broadcast-900 text-slate-200 font-sans h-screen flex flex-col overflow-hidden no-select">
+
+    <!-- SCHERMATA INIZIALE STILE ADOBE HOME -->
+    <div id="adobe-home-screen" class="fixed inset-0 z-50 flex flex-col text-slate-200 select-none">
+        <!-- Top Bar Home -->
+        <header class="h-14 bg-broadcast-800/95 border-b border-broadcast-600/60 px-6 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-broadcast-accent to-blue-600 text-broadcast-900 font-black flex items-center justify-center shadow-lg">
+                    <i class="fa-solid fa-network-wired text-base"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold tracking-wide text-white flex items-center gap-2">
+                        <span>Broadcast Diagram Viewer</span>
+                        
+                    </div>
+                    <div class="text-[11px] text-slate-400">Visualizzatore • Schemi a Blocchi & Armadi Rack 19"</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="homeStartNewProject()" class="px-3.5 py-1.5 bg-broadcast-accent hover:bg-cyan-300 text-broadcast-900 font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-plus"></i> Nuovo Diagramma
+                </button>
+                <label class="px-3.5 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-slate-100 font-semibold text-xs rounded-lg border border-broadcast-600 transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-folder-open text-broadcast-green"></i> Apri File JSON...
+                    <input type="file" id="home-import-file" accept=".json" class="hidden" onchange="homeImportJSON(event)">
+                </label>
+                <button onclick="closeAdobeHomeScreen()" class="px-3 py-1.5 bg-broadcast-700/70 hover:bg-broadcast-600 text-slate-300 text-xs rounded-lg border border-broadcast-600/60 transition flex items-center gap-1.5" title="Vai direttamente all'editor">
+                    <span>Vai allo schema</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Corpo principale: Sidebar sinistra Adobe + Area Recenti/Modelli -->
+        <div class="flex-1 flex overflow-hidden">
+            <!-- Sidebar Sinistra -->
+            <aside class="w-60 bg-broadcast-800/75 border-r border-broadcast-600/50 p-4 flex flex-col justify-between shrink-0">
+                <div class="space-y-5">
+                    <div class="space-y-1">
+                        <button id="home-tab-recent" onclick="switchHomeTab('recent')" class="adobe-nav-item active w-full px-3 py-2 rounded-lg border border-transparent text-left text-xs font-semibold flex items-center justify-between transition">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-clock-rotate-left w-4 text-center"></i> Recenti</span>
+                            <span id="home-recent-count" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-broadcast-900/70 text-slate-300">0</span>
+                        </button>
+                        <button id="home-tab-starred" onclick="switchHomeTab('starred')" class="adobe-nav-item w-full px-3 py-2 rounded-lg border border-transparent text-left text-xs font-semibold text-slate-300 hover:bg-broadcast-700/50 hover:text-white flex items-center justify-between transition">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-star w-4 text-center text-amber-400"></i> Preferiti</span>
+                            <span id="home-starred-count" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-broadcast-900/70 text-slate-300">0</span>
+                        </button>
+                        <button id="home-tab-templates" onclick="switchHomeTab('templates')" class="adobe-nav-item w-full px-3 py-2 rounded-lg border border-transparent text-left text-xs font-semibold text-slate-300 hover:bg-broadcast-700/50 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-layer-group w-4 text-center text-broadcast-accent"></i> Modelli Rapidi
+                        </button>
+                    </div>
+
+                    <div class="border-t border-broadcast-600/50 pt-4 space-y-2">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2">Avvio Veloce</div>
+                        <button onclick="homeStartNewProject()" class="w-full p-2.5 rounded-xl bg-gradient-to-r from-broadcast-accent/20 to-blue-500/20 hover:from-broadcast-accent/30 hover:to-blue-500/30 border border-broadcast-accent/40 text-left transition flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-broadcast-accent text-broadcast-900 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-file-circle-plus"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Nuovo Progetto</div>
+                                <div class="text-[10px] text-slate-300">Canvas vuoto pronto</div>
+                            </div>
+                        </button>
+                        <label class="w-full p-2.5 rounded-xl bg-broadcast-700/50 hover:bg-broadcast-700 border border-broadcast-600/60 text-left transition flex items-center gap-3 cursor-pointer">
+                            <div class="w-8 h-8 rounded-lg bg-broadcast-green/20 text-broadcast-green border border-broadcast-green/40 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-upload"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Importa JSON</div>
+                                <div class="text-[10px] text-slate-400">Carica schema salvato</div>
+                            </div>
+                            <input type="file" id="home-import-file-side" accept=".json" class="hidden" onchange="homeImportJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-broadcast-900/80 border border-broadcast-600/50 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+                    <div class="font-semibold text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-hard-drive text-broadcast-accent"></i> Archivio Locale
+                    </div>
+                    <p class="text-[10px] leading-relaxed">I progetti aperti e modificati vengono salvati automaticamente nella cronologia locale del browser/WebView.</p>
+                </div>
+            </aside>
+
+            <!-- Contenuto Destro: Ricerca, Filtri e Griglia Recenti -->
+            <main class="flex-1 overflow-y-auto p-6 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 id="home-section-title" class="text-xl font-bold text-white">File Recenti</h1>
+                        <p id="home-section-subtitle" class="text-xs text-slate-400 mt-0.5">Apri un progetto recente oppure importa uno schema JSON.</p>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input id="home-search-input" type="text" oninput="renderHomeView()" placeholder="Cerca progetto o tag..." class="bg-broadcast-800 border border-broadcast-600/70 focus:border-broadcast-accent rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-100 w-60 outline-none transition">
+                        </div>
+                        <button id="home-view-grid-btn" onclick="setHomeLayout('grid')" class="p-2 rounded-lg bg-broadcast-700 text-broadcast-accent border border-broadcast-accent/40 text-xs" title="Vista Griglia">
+                            <i class="fa-solid fa-grip"></i>
+                        </button>
+                        <button id="home-view-list-btn" onclick="setHomeLayout('list')" class="p-2 rounded-lg bg-broadcast-800 text-slate-400 hover:text-white border border-broadcast-600/60 text-xs" title="Vista Elenco">
+                            <i class="fa-solid fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banner Ultimo Progetto Modificato -->
+                <div id="home-last-project-banner" class="hidden bg-broadcast-800/90 border border-broadcast-600/70 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-lg">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-broadcast-accent/15 border border-broadcast-accent/40 text-broadcast-accent flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-mono uppercase tracking-wider text-broadcast-accent font-bold">Ultimo Progetto Aperto / Modificato</div>
+                            <div id="home-last-project-title" class="text-sm font-bold text-white truncate">Senza titolo</div>
+                            <div id="home-last-project-meta" class="text-[11px] text-slate-400 font-mono truncate">0 blocchi • 0 linee</div>
+                        </div>
+                    </div>
+                    <button onclick="openRecentProject(0)" class="px-4 py-2 bg-broadcast-accent hover:bg-cyan-300 text-broadcast-900 font-bold text-xs rounded-xl transition flex items-center gap-2 shrink-0 shadow">
+                        <i class="fa-solid fa-play"></i> Riprendi
+                    </button>
+                </div>
+
+                <!-- Griglia / Lista Progetti o Modelli -->
+                <div id="home-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            </main>
+        </div>
+    </div>
+
+
+    <!-- TOP NAVBAR -->
+    <header id="bds-toolbar" class="bg-broadcast-800 border-b border-broadcast-600/50 px-4 py-2.5 flex items-center justify-between z-20 shadow-lg shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-broadcast-accent/10 p-2 rounded-lg border border-broadcast-accent/30 text-broadcast-accent shrink-0">
+                <i class="fa-solid fa-network-wired text-xl"></i>
+            </div>
+            <div class="flex flex-col min-w-0">
+                <input type="text" id="project-title-input" value="Senza titolo" 
+                    onchange="updateProjectTitle(this.value)"
+                    class="bg-broadcast-900/80 hover:bg-broadcast-900 focus:bg-broadcast-900 border border-broadcast-600/60 focus:border-broadcast-accent text-slate-100 font-bold text-base px-2 py-0.5 rounded outline-none w-96 truncate transition"
+                    title="Nome del file / Progetto">
+                <input type="text" id="project-subtitle-input" value="Schema a Blocchi & Routing Ingressi/Uscite Broadcast"
+                    onchange="updateProjectSubtitle(this.value)"
+                    class="bg-transparent hover:bg-broadcast-900/40 focus:bg-broadcast-900 border border-transparent focus:border-broadcast-accent text-slate-400 text-xs px-1 py-0.5 rounded outline-none w-96 truncate transition mt-0.5"
+                    title="Clicca per modificare il sottotitolo">
+            </div>
+        </div>
+
+        <!-- Toolbar Actions -->
+        <div class="flex items-center space-x-2">
+            <!-- Pulsante Schermata Iniziale Adobe -->
+            <button id="btn-top-home" onclick="openAdobeHomeScreen()" class="px-3 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 font-semibold text-xs rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5" title="Torna alla schermata iniziale con progetti recenti">
+                <i class="fa-solid fa-house text-broadcast-accent"></i> Home
+            </button>
+
+            <!-- Pulsante Annulla (Undo / Ctrl+Z) -->
+            <button id="btn-top-undo" onclick="undoAction()" class="px-3 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 font-semibold text-xs rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5" title="Annulla ultima modifica (Ctrl+Z)">
+                <i class="fa-solid fa-rotate-left text-broadcast-accent"></i> Annulla
+            </button>
+
+            <!-- Pulsante Mini-Chat IA -->
+            <button id="btn-top-ai" onclick="toggleAIChat()" class="px-3 py-1.5 bg-gradient-to-r from-broadcast-accent to-blue-500 text-broadcast-900 hover:opacity-90 font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow" title="Assistente IA e sincronizzazione JSON">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Assistente IA
+            </button>
+
+            <!-- Pulsante Nuovo Progetto -->
+            <button id="btn-top-new" onclick="openNewProjectModal()" class="px-3 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 font-semibold text-xs rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5" title="Crea un nuovo progetto pulito">
+                <i class="fa-solid fa-file-circle-plus"></i> Nuovo
+            </button>
+
+            <div class="h-6 w-px bg-broadcast-600/50 mx-1"></div>
+
+            <div class="flex items-center bg-broadcast-700/60 rounded-lg p-1 border border-broadcast-600/40 mr-1">
+                <button onclick="setMode('select')" id="btn-mode-select" class="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 bg-broadcast-accent text-broadcast-900 font-semibold shadow transition" title="Editing: Seleziona e Sposta Blocchi">
+                    <i class="fa-solid fa-pen-to-square"></i> Editing
+                </button>
+                <button onclick="setMode('view')" id="btn-mode-view" class="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-broadcast-600/50 transition" title="Visualizzazione & Spotlight a schermo intero: Pan/Touch rapido, clicca uno o più blocchi per isolare solo le loro linee">
+                    <i class="fa-solid fa-eye"></i> Esplora
+                </button>
+                <button onclick="setMode('pan')" id="btn-mode-pan" class="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-broadcast-600/50 transition" title="Sposta Tela (Manina - premi Spazio o Tasto Centrale Mouse)">
+                    <i class="fa-solid fa-hand"></i> Manina
+                </button>
+                <button onclick="setMode('connect')" id="btn-mode-connect" class="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-broadcast-600/50 transition" title="Collega Nodi (Clicca porta partenza e porta arrivo)">
+                    <i class="fa-solid fa-route"></i> Collega
+                </button>
+            </div>
+
+            <button id="btn-top-autolayout" onclick="autoLayoutBeauty()" class="px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold rounded-lg transition flex items-center gap-1.5" title="Ordina automaticamente i blocchi per flusso di segnale riducendo gli incroci">
+                <i class="fa-solid fa-wand-sparkles"></i> Auto-Layout
+            </button>
+
+            <div class="h-6 w-px bg-broadcast-600/50 mx-1"></div>
+
+            <button onclick="zoomIn()" class="p-2 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 rounded-lg border border-broadcast-600/50 transition" title="Zoom In">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </button>
+            <button onclick="fitDiagramToScreen()" id="btn-fit-screen" class="p-2 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5 text-xs font-mono font-bold" title="Adatta tutto lo schema allo schermo">
+                <i class="fa-solid fa-expand text-broadcast-accent"></i>
+                <span id="zoom-percent-label">100%</span>
+            </button>
+            <button onclick="zoomOut()" class="p-2 bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 rounded-lg border border-broadcast-600/50 transition" title="Zoom Out">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+            </button>
+
+            <div class="h-6 w-px bg-broadcast-600/50 mx-1"></div>
+
+            <button onclick="exportJSON()" class="px-3 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-xs font-medium rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-download text-broadcast-accent"></i> JSON
+            </button>
+            <label class="px-3 py-1.5 bg-broadcast-700 hover:bg-broadcast-600 text-xs font-medium rounded-lg border border-broadcast-600/50 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-upload text-broadcast-green"></i> Apri JSON
+                <input type="file" id="import-file" accept=".json" class="hidden" onchange="importJSON(event)">
+            </label>
+            <button onclick="exportPDF()" class="px-3 py-1.5 bg-broadcast-accent/20 hover:bg-broadcast-accent/30 text-broadcast-accent border border-broadcast-accent/40 text-xs font-medium rounded-lg transition flex items-center gap-1.5">
+                <i class="fa-solid fa-file-pdf"></i> PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT SIDEBAR: PALETTE APPARECCHIATURE -->
+        <aside id="left-sidebar-palette" class="w-68 bg-broadcast-800 border-r border-broadcast-600/50 flex flex-col z-10 shrink-0">
+            <div class="p-3 border-b border-broadcast-600/50 bg-broadcast-700/30 flex items-center justify-between">
+                <span class="text-xs font-bold tracking-wider uppercase text-slate-400"><i class="fa-solid fa-cubes text-broadcast-accent mr-1"></i> Libreria Blocchi</span>
+                <span class="text-[10px] bg-broadcast-600/50 px-1.5 py-0.5 rounded text-slate-400">Drag & Drop</span>
+            </div>
+
+            <div class="p-3 overflow-y-auto flex-1 space-y-4 text-xs">
+                <!-- Sezione Blocchi Personalizzati Salvati -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-[11px] font-semibold text-broadcast-accent uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-star"></i> Miei Personalizzati
+                        </h3>
+                    </div>
+                    <div id="custom-palette-container" class="space-y-1.5">
+                        <div class="text-[11px] text-slate-500 italic px-1">Nessun blocco salvato. Seleziona un blocco e clicca "Salva Menu".</div>
+                    </div>
+                </div>
+
+                <!-- Sorgenti Audio & PC -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-microphone text-broadcast-green"></i> Sorgenti Audio & PC (In)
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'SOURCE')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-microphone text-broadcast-green"></i>
+                                <span>Sorgente / Studio A</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'MIXER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-sliders text-broadcast-green"></i>
+                                <span>Mixer Audio</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'MICS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-headset text-broadcast-green"></i>
+                                <span>Microfoni</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'PLAYERS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-compact-disc text-broadcast-green"></i>
+                                <span>Lettori CD / Multimediali</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'SOUNDCARD')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-bolt text-broadcast-green"></i>
+                                <span>Schede Audio USB / Jack</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'WORKSTATION')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-green/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-desktop text-broadcast-green"></i>
+                                <span>PC / Workstation Playout</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-green"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Applicazioni Software Broadcast & Rete -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-window-restore text-cyan-400"></i> Applicazioni
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_STREAMER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-tower-broadcast text-cyan-400"></i>
+                                <span>Streamer Audio / Icecast</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_DSP')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-sliders text-cyan-400"></i>
+                                <span>Processore Software / DSP</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_VIRTUAL_MIXER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-volume-high text-cyan-400"></i>
+                                <span>Virtual Mixer / Audio Router</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_AUTOMATION')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-play-circle text-cyan-400"></i>
+                                <span>Playout / Automazione</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_VIDEO_SUITE')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-film text-cyan-400"></i>
+                                <span>Regia Video / OBS / NDI</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'APP_NET_MONITOR')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-cyan-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-chart-line text-cyan-400"></i>
+                                <span>Gestione / Monitor Rete</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-cyan-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Apparati di Rete & IP -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-network-wired text-blue-400"></i> Apparati di Rete & IP
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'ROUTER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-blue-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-server text-blue-400"></i>
+                                <span>Router IP</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-blue-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'ETHERNET_SWITCH')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-blue-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-ethernet text-blue-400"></i>
+                                <span>Switch Ethernet</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-blue-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'MODEM_4G_5G')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-blue-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-signal text-blue-400"></i>
+                                <span>Modem 4G / 5G</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-blue-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'WIFI_AP')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-blue-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-wifi text-blue-400"></i>
+                                <span>Access Point Wi-Fi</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-blue-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'FIREWALL')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-blue-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-shield-halved text-blue-400"></i>
+                                <span>Firewall / Gateway</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-blue-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matrici, Codec & Processori Audio -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-diagram-project text-broadcast-orange"></i> Matrici & Processori Audio
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'MATRIX_NODE')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-accent/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-network-wired text-broadcast-accent"></i>
+                                <span>Matrice / Router</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-accent"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'PROCESSOR')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-wave-square text-broadcast-orange"></i>
+                                <span>Processore Audio / DSP</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'DISTRIBUTOR')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-code-branch text-broadcast-orange"></i>
+                                <span>Distributore Audio</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'SPLITTER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-arrows-split-up-and-left text-broadcast-orange"></i>
+                                <span>Splitter</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'AUDIO_CONVERTER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-right-left text-broadcast-orange"></i>
+                                <span>Convertitore Audio / Extender</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'AMP')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-bullhorn text-broadcast-orange"></i>
+                                <span>Amplificatori</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'CODEC_IP')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-globe text-broadcast-orange"></i>
+                                <span>Codec IP / STL</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'RDS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-orange/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-tower-cell text-broadcast-orange"></i>
+                                <span>Encoder RDS / MPX</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-orange"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Destinazioni & Uscite Audio -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-radio text-broadcast-purple"></i> Uscite & Destinazioni Audio (Out)
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'TRANSMITTER_ANALOG')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-purple/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-broadcast-tower text-broadcast-purple"></i>
+                                <span>Trasmettitore FM / TX</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-purple"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'ACTIVE_SPEAKERS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-purple/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-volume-high text-broadcast-purple"></i>
+                                <span>Casse Attive</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-purple"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'PASSIVE_SPEAKERS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-purple/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-music text-broadcast-purple"></i>
+                                <span>Ampli / Casse Passive</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-purple"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'HEADPHONES')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-purple/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-headphones text-broadcast-purple"></i>
+                                <span>Cuffie / Ampli Cuffie</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-purple"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regia Video -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-video text-broadcast-video"></i> Regia Video & Streaming
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'CAMERA')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-video text-broadcast-video"></i>
+                                <span>Videocamera</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'PTZ')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-camera-rotate text-broadcast-video"></i>
+                                <span>Videocamera PTZ</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'VIDEO_MIXER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-clapperboard text-broadcast-video"></i>
+                                <span>Mixer Video</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'NDI_CODEC')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-satellite-dish text-broadcast-video"></i>
+                                <span>Codec NDI Video</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'VIDEO_ENCODER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-film text-broadcast-video"></i>
+                                <span>Encoder Video / Logger</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'MONITOR_SCREEN')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-display text-broadcast-video"></i>
+                                <span>Monitor / Schermo</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'VIDEO_CONVERTER')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-right-left text-broadcast-video"></i>
+                                <span>Convertitore Video / Extender</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'VIDEO_MATRIX')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-broadcast-video/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-display text-broadcast-video"></i>
+                                <span>Matrice Router SDI Video</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-broadcast-video"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categoria Varia & Personalizzata -->
+                <div>
+                    <h3 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-box-archive text-amber-400"></i> Varia & Personalizzata
+                    </h3>
+                    <div class="space-y-1.5">
+                        <div draggable="true" ondragstart="handleDragStart(event, 'UPS')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-amber-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-battery-full text-amber-400"></i>
+                                <span>UPS / Gruppo di Continuità</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-amber-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'NOTE')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-amber-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-note-sticky text-amber-400"></i>
+                                <span>Testo / Nota Libera</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-amber-400"></i>
+                        </div>
+                        <div draggable="true" ondragstart="handleDragStart(event, 'GENERIC')" class="p-2 bg-broadcast-700/60 hover:bg-broadcast-700 border border-broadcast-600/60 hover:border-slate-400/60 rounded-lg cursor-grab active:cursor-grabbing transition flex items-center justify-between group">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-cube text-slate-400"></i>
+                                <span>Blocco Custom / Altro</span>
+                            </div>
+                            <i class="fa-solid fa-plus text-[10px] text-slate-500 group-hover:text-slate-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-broadcast-900/80 border-t border-broadcast-600/50 text-[11px] text-slate-400 leading-relaxed">
+                <i class="fa-solid fa-hand text-broadcast-accent mr-1"></i>
+                Usa <b class="text-slate-200">Manina</b> o tieni premuto <b class="text-slate-200">Spazio</b> per muovere la tela.
+            </div>
+        </aside>
+
+        <!-- CANVAS WORKSPACE -->
+        <main class="flex-1 relative overflow-hidden grid-bg cursor-default touch-none" id="canvas-container" ondragover="handleDragOver(event)" ondrop="handleDrop(event)">
+            <!-- SVG Overlay Layer for Connection Lines -->
+            <svg id="svg-connections" class="absolute inset-0 w-full h-full z-20 overflow-visible pointer-events-none">
+                <defs id="svg-defs"></defs>
+                <g id="svg-group"></g>
+            </svg>
+
+            <!-- HTML Blocks Container -->
+            <div id="diagram-nodes" class="absolute inset-0 z-10 pointer-events-none"></div>
+
+            <!-- Temporary Connection Line during Dragging -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none z-30 overflow-visible">
+                <path id="temp-line" d="" stroke="#00e5ff" stroke-width="2" stroke-dasharray="4,4" fill="none" class="hidden" />
+            </svg>
+
+            <!-- HUD Barra Modalità Esplora / Spotlight -->
+            <div id="explore-hud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-broadcast-800/95 backdrop-blur-md border border-cyan-400/50 rounded-xl px-4 py-2 shadow-2xl flex items-center gap-3 text-xs">
+                <span class="text-cyan-300 font-bold flex items-center gap-1.5"><i class="fa-solid fa-eye"></i> Modalità Visualizzazione</span>
+                <span class="text-slate-400 hidden md:inline">Trascina per muoverti • Clicca sui blocchi per isolare le loro linee (Shift+Click per selezione multipla)</span>
+                <button onclick="toggleTraceFullPath()" id="btn-trace-chain" class="px-2 py-1 rounded bg-broadcast-700 hover:bg-broadcast-600 text-slate-200 border border-broadcast-600 text-[11px] font-medium transition" title="Evidenzia l'intera catena a monte e a valle">
+                    <i class="fa-solid fa-diagram-next text-cyan-400 mr-1"></i> Catena Completa: OFF
+                </button>
+                <button onclick="clearFocusSelection()" class="px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-[11px] font-semibold transition">
+                    Mostra Tutto
+                </button>
+            </div>
+
+            <!-- Minimappa Navigazione Rapida (in basso a sinistra) -->
+            <div id="minimap-wrapper" class="absolute bottom-3 left-3 z-30 bg-broadcast-800/90 backdrop-blur-md border border-broadcast-600/70 rounded-lg p-1.5 shadow-xl flex flex-col gap-1">
+                <div class="flex items-center justify-between px-1 text-[9px] font-mono text-slate-400">
+                    <span><i class="fa-solid fa-map text-broadcast-accent mr-1"></i>MAPPA SCHEMA</span>
+                    <button onclick="toggleCableCodesOverlay()" id="btn-cable-codes" class="text-amber-300 hover:underline font-semibold" title="Mostra/Nascondi codici cavo univoci (C-01, C-02...) sulle linee">ID Cavi: ON</button>
+                </div>
+                <canvas id="minimap-canvas" width="190" height="115" class="rounded bg-broadcast-900 cursor-pointer border border-broadcast-700" title="Clicca o trascina per navigare rapidamente nello schema"></canvas>
+            </div>
+        </main>
+
+        <!-- MINI-CHAT IA & SINCRONIZZAZIONE JSON -->
+        <div id="ai-chat-drawer" class="absolute top-4 right-4 w-96 bg-broadcast-800/95 backdrop-blur-md border border-broadcast-600 rounded-xl shadow-2xl z-40 flex flex-col hidden overflow-hidden max-h-[85vh]">
+            <div class="p-3 bg-broadcast-700/50 border-b border-broadcast-600/50 flex items-center justify-between">
+                <div class="flex items-center space-x-2 text-broadcast-accent">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider text-white">Assistente IA & Sincronizzazione JSON</span>
+                </div>
+                <button onclick="toggleAIChat()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="ai-chat-messages" class="p-3 flex-1 overflow-y-auto space-y-3 text-xs max-h-80">
+                <div class="bg-broadcast-700/60 p-2.5 rounded-lg border border-broadcast-600/40 text-slate-300">
+                    Ciao! Clicca su <b>"Copia JSON Attuale"</b> per dare lo schema in pasto all'IA, chiedi le modifiche che preferisci, quindi incolla qui sotto il nuovo blocco JSON ricevuto e clicca <b>"Applica al Canvas"</b>.
+                </div>
+            </div>
+            <div class="p-3 bg-broadcast-900 border-t border-broadcast-600/50 space-y-2">
+                <div class="flex items-center justify-between">
+                    <button onclick="exportCurrentSchemaToAIPrompt()" class="text-[10px] text-broadcast-accent hover:underline flex items-center gap-1 font-semibold">
+                        <i class="fa-solid fa-share-nodes"></i> Copia JSON Attuale
+                    </button>
+                    <button onclick="copyAIPromptSample()" class="text-[10px] text-slate-400 hover:underline flex items-center gap-1">
+                        <i class="fa-regular fa-copy"></i> Copia Prompt Guida
+                    </button>
+                </div>
+                <textarea id="ai-user-input" placeholder="Incolla qui il JSON aggiornato dall'IA..." rows="4" class="w-full bg-broadcast-800 border border-broadcast-600 rounded-lg p-2.5 text-xs text-slate-100 focus:outline-none focus:border-broadcast-accent resize-none font-mono"></textarea>
+                <div class="flex items-center justify-end">
+                    <button onclick="sendAIPrompt()" class="px-3 py-1.5 bg-broadcast-accent text-broadcast-900 font-bold text-xs rounded-lg hover:bg-cyan-300 transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-check"></i> Applica al Canvas
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: PROPERTIES / INSPECTOR PANEL -->
+        <aside id="right-sidebar-inspector" class="w-96 bg-broadcast-800 border-l border-broadcast-600/50 flex flex-col z-10 shrink-0">
+            <div class="p-3 border-b border-broadcast-600/50 bg-broadcast-700/30 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-300 tracking-wider"><i class="fa-solid fa-sliders text-broadcast-accent mr-1"></i> Ispettore Proprietà</span>
+                <span id="selected-type-badge" class="text-[10px] bg-broadcast-600/50 px-2 py-0.5 rounded font-mono text-slate-300">Nessuno</span>
+            </div>
+
+            <div id="properties-content" class="p-4 flex-1 overflow-y-auto space-y-4">
+                <div class="text-center py-12 text-slate-500 text-xs">
+                    <i class="fa-solid fa-arrow-pointer text-3xl mb-3 block opacity-30"></i>
+                    Clicca su un blocco o una linea per modificarne i dettagli.
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- MODALE NUOVO PROGETTO -->
+    <div id="new-project-modal" class="fixed inset-0 bg-broadcast-900/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-broadcast-800 border border-broadcast-600 rounded-xl p-6 w-[440px] shadow-2xl space-y-5">
+            <div class="flex items-center space-x-3 text-broadcast-accent">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-white">Nuovo Progetto</h3>
+            </div>
+            <p id="modal-project-msg" class="text-xs text-slate-300 leading-relaxed">
+                Vuoi salvare il progetto corrente <b class="text-broadcast-accent font-mono" id="modal-project-name">Senza titolo</b> prima di aprirne uno nuovo?
+            </p>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+                <button onclick="modalExportJSON()" class="px-3 py-2 bg-broadcast-700 hover:bg-broadcast-600 text-xs font-semibold rounded-lg border border-broadcast-600 text-broadcast-accent transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> Esporta JSON
+                </button>
+                <button onclick="modalExportPDF()" class="px-3 py-2 bg-broadcast-700 hover:bg-broadcast-600 text-xs font-semibold rounded-lg border border-broadcast-600 text-broadcast-accent transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-file-pdf"></i> Esporta PDF
+                </button>
+            </div>
+            <div class="border-t border-broadcast-600/50 pt-4 flex items-center justify-end space-x-2">
+                <button onclick="closeNewProjectModal()" class="px-4 py-2 bg-broadcast-700/60 hover:bg-broadcast-700 text-xs font-semibold rounded-lg text-slate-300 transition">
+                    Annulla
+                </button>
+                <button onclick="confirmNewProject()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 text-xs font-semibold rounded-lg transition">
+                    Crea Nuovo (Senza Salvare)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-broadcast-700 border border-broadcast-accent/50 text-white text-xs px-4 py-2.5 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2 pointer-events-none">
+        <i class="fa-solid fa-circle-check text-broadcast-accent"></i>
+        <span id="toast-msg">Operazione completata</span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script src="vendor/diagram.js"></script>
+
+    <!-- Gestione file nativa (Apri/Salva/Salva con nome) + toolbar responsive -->
+
+    <!-- Chat IA reale (genera e applica il JSON del diagramma) -->
+
+    <!-- Vista Armadi Rack 19": impaginazione, disegno frontale/posteriore, cablaggio -->
+    <script src="vendor/rack.js"></script>
+    <script src="vendor/polyfills.js"></script>
+    <script src="vendor/viewer.js"></script>
+</body>
+</html>
