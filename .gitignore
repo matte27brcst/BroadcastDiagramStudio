@@ -1,0 +1,17 @@
+# Visual Studio / Rider / build locale
+BroadcastDiagramStudio/.vs/
+BroadcastDiagramStudio/bin/
+BroadcastDiagramStudio/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Artefatti di lavoro (non fanno parte del progetto)
+artifacts/
+broadcast-studio-fix.js
+strumento-patch.html
