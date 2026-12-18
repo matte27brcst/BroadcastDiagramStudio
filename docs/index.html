@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broadcast Diagram Studio — schemi a blocchi e armadi rack 19"</title>
+    <meta name="description" content="Editor di schemi a blocchi per impianti radio, TV e regia, con vista armadi rack 19&quot; integrata. App desktop Windows e file HTML unico, funziona offline.">
+    <style>
+        :root {
+            --bg: #080c14;
+            --panel: #0f1624;
+            --panel-2: #121b2c;
+            --line: #1e2a40;
+            --text: #e8eef8;
+            --muted: #93a3ba;
+            --cyan: #22d3ee;
+            --blue: #3b82f6;
+            --green: #34d399;
+            --orange: #fb923c;
+            --violet: #a78bfa;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            background: radial-gradient(1200px 600px at 80% -10%, rgba(34, 211, 238, .14), transparent 60%),
+                        radial-gradient(900px 500px at 0% 20%, rgba(59, 130, 246, .12), transparent 60%),
+                        var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+        a { color: var(--cyan); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+        .nav {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 18px 0;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+        .brand .logo {
+            width: 34px; height: 34px; border-radius: 9px;
+            display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--cyan), var(--blue));
+            color: #04121c; font-size: 18px;
+        }
+        .nav-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--muted); }
+        .nav-links a { color: var(--muted); }
+        .nav-links a:hover { color: var(--text); text-decoration: none; }
+        .hero { padding: 36px 0 26px; }
+        .hero h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -.5px; }
+        .hero h1 span { background: linear-gradient(90deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .hero p.lead { font-size: 18px; color: #c3cfe0; max-width: 760px; margin: 0 0 22px; }
+        .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+        .badges li {
+            font-size: 12px; font-weight: 600; letter-spacing: .3px;
+            padding: 4px 10px; border-radius: 999px;
+            border: 1px solid var(--line); background: rgba(15, 22, 36, .8); color: #c3cfe0;
+        }
+        .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 15px;
+            border: 1px solid var(--line); color: var(--text); background: var(--panel);
+            transition: transform .12s ease, border-color .12s ease, background .12s ease;
+        }
+        .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: #31456a; }
+        .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--blue)); color: #04121c; border-color: transparent; }
+        .btn.primary:hover { filter: brightness(1.06); }
+        .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+        .shot {
+            margin: 30px 0 10px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+            background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+        }
+        .shot img { display: block; width: 100%; height: auto; }
+        .shot figcaption { padding: 10px 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+        section { padding: 44px 0 8px; }
+        section h2 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.3px; }
+        section p.sub { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+        .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+        .card {
+            background: linear-gradient(180deg, var(--panel-2), var(--panel));
+            border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px;
+        }
+        .card .ico {
+            width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+            font-size: 18px; margin-bottom: 10px; background: rgba(34, 211, 238, .12); color: var(--cyan);
+        }
+        .card:nth-child(3n+2) .ico { background: rgba(167, 139, 250, .12); color: var(--violet); }
+        .card:nth-child(3n) .ico { background: rgba(251, 146, 60, .12); color: var(--orange); }
+        .card h3 { margin: 0 0 6px; font-size: 16px; }
+        .card p { margin: 0; color: var(--muted); font-size: 14px; }
+        .cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+        .col-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--cyan); margin: 0 0 10px; }
+        .shots { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 8px; }
+        .shots figure { margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+        .shots img { display: block; width: 100%; height: auto; }
+        .shots figcaption { padding: 10px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+        .steps { counter-reset: step; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+        .steps li {
+            counter-increment: step; position: relative; padding: 14px 16px 14px 58px;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: #c3cfe0; font-size: 14px;
+        }
+        .steps li::before {
+            content: counter(step); position: absolute; left: 16px; top: 13px;
+            width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+            background: rgba(34, 211, 238, .12); color: var(--cyan); font-weight: 700;
+        }
+        .steps .inline-code {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px;
+            background: rgba(34, 211, 238, .08); color: #bdefff; padding: 1px 6px; border-radius: 6px;
+        }
+        pre {
+            margin: 0; padding: 14px 16px; background: #070b12; border: 1px solid var(--line); border-radius: 12px;
+            overflow-x: auto; font-size: 13px; color: #c9e7f2;
+        }
+        .files { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
+        .files th, .files td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        .files th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+        .files td:first-child { white-space: nowrap; }
+        .files code { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; color: #bdefff; }
+        .table-wrap { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+        footer { margin-top: 48px; padding: 26px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+        footer a { color: var(--muted); text-decoration: underline; }
+        @media (max-width: 720px) { .nav-links { display: none; } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="nav">
+        <div class="brand"><span class="logo">◈</span> Broadcast Diagram Studio</div>
+        <nav class="nav-links">
+            <a href="#funzioni">Funzioni</a>
+            <a href="#schermate">Schermate</a>
+            <a href="#demo">Provalo ora</a>
+            <a href="#sorgenti">Sorgenti</a>
+            <a href="https://github.com/OWNER/BroadcastDiagramStudio">GitHub</a>
+        </nav>
+    </div>
+
+    <div class="hero">
+        <h1>Schemi a blocchi <span>e armadi rack 19"</span><br>per radio, TV e regia.</h1>
+        <p class="lead">
+            Broadcast Diagram Studio è un editor per impianti broadcast: trascini i blocchi, colleghi le porte,
+            documenti i cavi e disegni gli armadi rack. Genera il PDF di progetto completo.
+            Funziona offline su Windows, oppure in un browser con un unico file HTML.
+        </p>
+        <ul class="badges">
+            <li>Windows 10 / 11</li>
+            <li>Offline</li>
+            <li>App desktop .NET 8 + WebView2</li>
+            <li>File HTML unico</li>
+            <li>PDF A4 / A3</li>
+            <li>Assistente IA</li>
+        </ul>
+        <div class="cta">
+            <a class="btn primary" href="index.html">▶ Apri la demo nel browser</a>
+            <a class="btn" href="https://github.com/OWNER/BroadcastDiagramStudio" target="_blank" rel="noopener">↓ Sorgenti su GitHub</a>
+        </div>
+        <p class="note">Il file HTML unico si apre con Chrome, Edge o Firefox: nessuna installazione, nessuna connessione richiesta.</p>
+    </div>
+
+    <figure class="shot">
+        <img src="assets/schema.png" alt="Schermata dell'editor con la libreria dei blocchi, la tela dello schema e l'ispettore proprietà">
+        <figcaption>Editor dello schema: libreria blocchi, tela con zoom e mini-mappa, ispettore delle proprietà.</figcaption>
+    </figure>
+
+    <section id="funzioni">
+        <h2>Cosa fa</h2>
+        <p class="sub">Tutto quello che serve per disegnare, documentare e condividere un impianto di regia.</p>
+        <div class="grid">
+            <div class="card">
+                <div class="ico">▦</div>
+                <h3>Schema a blocchi</h3>
+                <p>Blocchi trascinabili dal catalogo, porte di ingresso/uscita nominabili, duplicabili ed eliminabili tutte. Tipi: mixer, matrici, processori, codec, RDS, monitor, convertitori audio e video, altro.</p>
+            </div>
+            <div class="card">
+                <div class="ico">⛓</div>
+                <h3>Linee e cavi</h3>
+                <p>Collegamento porta-porta, codici cavo automatici (C-01, C-02...), tipi di segnale con colore e tratteggio: analogico, AES/EBU, MPX, rete/Dante, video, LAN/dati, GPI/GPO, personalizzato.</p>
+            </div>
+            <div class="card">
+                <div class="ico">🎨</div>
+                <h3>Preset colore cavi</h3>
+                <p>Colori dei cavi personalizzati, salvabili e richiamabili con un clic dal pannello della linea.</p>
+            </div>
+            <div class="card">
+                <div class="ico">🗒</div>
+                <h3>Note libere</h3>
+                <p>Blocchi nota con testo su più righe. Il PDF rispetta gli a capo. Note anche in ogni armadio.</p>
+            </div>
+            <div class="card">
+                <div class="ico">🗄</div>
+                <h3>Armadi rack 19"</h3>
+                <p>Fronte e retro di ogni apparato, U totali anche fuori standard (es. 3U), apparati diversi su fronte e retro nella stessa U, apparati interni nascosti alla vista, trascinamento, ingombri e peso.</p>
+            </div>
+            <div class="card">
+                <div class="ico">🔗</div>
+                <h3>Schema ↔ armadi</h3>
+                <p>Ogni apparato dell'armadio si collega al blocco dello schema: porte, connettori e codici cavo finiscono nella distinta e nel PDF.</p>
+            </div>
+            <div class="card">
+                <div class="ico">📄</div>
+                <h3>PDF di progetto</h3>
+                <p>Riepilogo impianto con legenda, schema con ID cavi, distinta cavi, tabella apparati, vista armadi con tavole fronte e retro. Formato A4 o A3 orizzontale.</p>
+            </div>
+            <div class="card">
+                <div class="ico">✨</div>
+                <h3>Assistente IA</h3>
+                <p>Descrivi l'impianto in italiano e l'AI restituisce il progetto JSON, applicabile con un clic. Provider: Gemini, Groq, OpenAI, Ollama locale e altri. C'è anche la modalità manuale.</p>
+            </div>
+            <div class="card">
+                <div class="ico">💾</div>
+                <h3>Progetti e recupero</h3>
+                <p>Salva, apri, esporta/importa JSON, cronologia dei progetti recenti e preferiti. Salvataggio automatico locale, anche della vista armadi.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="schermate">
+        <h2>Schermate</h2>
+        <p class="sub">Dallo schema alla vista armadi fino all'assistente IA.</p>
+        <div class="shots">
+            <figure>
+                <img src="assets/rack.png" alt="Vista armadi rack con l'armadio, gli apparati sulla U e l'ispettore di cablaggio">
+                <figcaption>Vista armadi: U, ingombri, peso, profondità e distinta cavi collegata allo schema.</figcaption>
+            </figure>
+            <figure>
+                <img src="assets/ai.png" alt="Pannello dell'assistente IA che crea uno schema da un testo in italiano">
+                <figcaption>Assistente IA: descrivi l'impianto, ricevi il JSON e applicalo.</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section id="demo">
+        <h2>Provalo ora</h2>
+        <p class="sub">La demo è lo stesso file HTML unico distribuito: si apre nel browser e funziona offline.</p>
+        <ol class="steps">
+            <li>Apri la <a href="index.html">demo nel browser</a> oppure scarica <a href="index.html" download="BroadcastDiagramStudio.html">BroadcastDiagramStudio.html</a>.</li>
+            <li>Prova un modello pronto dalla schermata iniziale, per esempio <span class="inline-code">Catena FM</span> o <span class="inline-code">Rete Dante</span>.</li>
+            <li>Passa alla vista <span class="inline-code">Armadi Rack</span> e aggiungi un apparato, poi esporta il <span class="inline-code">PDF</span>.</li>
+        </ol>
+    </section>
+
+    <section id="sorgenti">
+        <h2>Sorgenti e build</h2>
+        <p class="sub">Il progetto è pronto per Visual Studio 2022 su Windows con .NET 8. Il pacchetto NuGet di WebView2 è incluso: si compila anche senza internet.</p>
+        <div class="cols">
+            <div>
+                <p class="col-title">Come compilare</p>
+                <ol class="steps">
+                    <li>Apri <span class="inline-code">BroadcastDiagramStudio.sln</span> in Visual Studio 2022, oppure esegui <span class="inline-code">Build-Release.bat</span>.</li>
+                    <li>Avvia <span class="inline-code">BroadcastDiagramStudio.exe</span>: nessuna installazione, nessuna connessione.</li>
+                    <li>In alternativa apri <span class="inline-code">BroadcastDiagramStudio.html</span> in Chrome, Edge o Firefox.</li>
+                </ol>
+            </div>
+            <div>
+                <p class="col-title">File del progetto</p>
+                <div class="table-wrap">
+                    <table class="files">
+                        <tr><th>Percorso</th><th>Contenuto</th></tr>
+                        <tr><td><code>BroadcastDiagramStudio/</code></td><td>Sorgenti app desktop (C# .NET 8 + WebView2)</td></tr>
+                        <tr><td><code>BroadcastDiagramStudio/www/</code></td><td>Interfaccia HTML/JS: <code>index.html</code>, <code>libs/rack-editor.js</code>, <code>libs/app-ai.js</code>, <code>libs/app-desktop.js</code></td></tr>
+                        <tr><td><code>BroadcastDiagramStudio/AI/</code></td><td>Formato JSON, prompt per AI ed esempio di progetto</td></tr>
+                        <tr><td><code>BroadcastDiagramStudio/FUNZIONALITA.txt</code></td><td>Elenco completo delle funzioni</td></tr>
+                        <tr><td><code>BroadcastDiagramStudio.html</code></td><td>Versione web in un unico file, eseguibile in qualsiasi browser</td></tr>
+                        <tr><td><code>docs/</code></td><td>Questa pagina del progetto</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <p class="col-title" style="margin-top:26px">File per le AI</p>
+        <pre>BroadcastDiagramStudio/AI/Prompt-per-AI.txt        testo da incollare in ChatGPT, Gemini o Claude
+BroadcastDiagramStudio/AI/Formato-Progetto-JSON.md  tutti i campi del file JSON
+BroadcastDiagramStudio/AI/Esempio-Progetto.json     progetto pronto da importare</pre>
+    </section>
+
+    <footer>
+        Broadcast Diagram Studio — editor di schemi a blocchi e armadi rack 19". Licenza <a href="https://github.com/OWNER/BroadcastDiagramStudio/blob/main/LICENSE">MIT</a> ·
+        <a href="index.html">Apri la demo</a>
+    </footer>
+</div>
+</body>
+</html>

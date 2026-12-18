@@ -1,0 +1,545 @@
+{
+  "projectTitle": "Regia FM 1 — Studio A",
+  "projectSubtitle": "Esempio completo: catena FM + rete IP + armadi rack",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "PLAYERS",
+      "title": "PLAYOUT PC",
+      "subtitle": "Automazione palinsesto",
+      "icon": "fa-solid fa-compact-disc",
+      "x": 120,
+      "y": 120,
+      "color": "green",
+      "inputs": [],
+      "outputs": [
+        { "id": "out-1", "label": "PGM OUT", "alias": "AES/EBU Dante", "connector": "rj45" }
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "MICS",
+      "title": "MICROFONI STUDIO",
+      "subtitle": "2 x condenser",
+      "icon": "fa-solid fa-microphone-lines",
+      "x": 120,
+      "y": 340,
+      "color": "green",
+      "inputs": [],
+      "outputs": [
+        { "id": "out-1", "label": "MIC 1", "alias": "Voce conduttore", "connector": "xlr_m" }
+      ]
+    },
+    {
+      "id": "n3",
+      "type": "MIXER",
+      "title": "MIXER REGIA",
+      "subtitle": "Console principale",
+      "icon": "fa-solid fa-sliders",
+      "x": 440,
+      "y": 200,
+      "color": "green",
+      "inputs": [
+        { "id": "in-1", "label": "IN 1", "alias": "Playout", "connector": "rj45" },
+        { "id": "in-2", "label": "IN 2", "alias": "Microfoni", "connector": "xlr_f" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "PGM OUT", "alias": "Programma AES", "connector": "xlr_m" },
+        { "id": "out-2", "label": "CUE OUT", "alias": "Ascolto cuffie", "connector": "jack" }
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "PROCESSOR",
+      "title": "PROCESSORE DSP",
+      "subtitle": "Loudness & limiter",
+      "icon": "fa-solid fa-wave-square",
+      "x": 760,
+      "y": 200,
+      "color": "orange",
+      "inputs": [
+        { "id": "in-1", "label": "IN", "alias": "Audio in AES", "connector": "xlr_f" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "OUT", "alias": "Audio processato", "connector": "xlr_m" },
+        { "id": "out-2", "label": "MPX", "alias": "Composito per RDS", "connector": "bnc_mpx" }
+      ]
+    },
+    {
+      "id": "n5",
+      "type": "RDS",
+      "title": "ENCODER RDS",
+      "subtitle": "PS dinamico + RT",
+      "icon": "fa-solid fa-tower-cell",
+      "x": 1080,
+      "y": 200,
+      "color": "orange",
+      "inputs": [
+        { "id": "in-1", "label": "MPX IN", "alias": "Da processore", "connector": "bnc_mpx" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "OUT", "alias": "MPX + RDS", "connector": "bnc_mpx" }
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "TRANSMITTER_ANALOG",
+      "title": "TX FM 1",
+      "subtitle": "1 kW — sito colle",
+      "icon": "fa-solid fa-broadcast-tower",
+      "x": 1400,
+      "y": 200,
+      "color": "purple",
+      "inputs": [
+        { "id": "in-1", "label": "TX IN", "alias": "Exciter", "connector": "bnc_mpx" }
+      ],
+      "outputs": []
+    },
+    {
+      "id": "n7",
+      "type": "ETHERNET_SWITCH",
+      "title": "SWITCH DANTE",
+      "subtitle": "Managed 24 porte",
+      "icon": "fa-solid fa-ethernet",
+      "x": 760,
+      "y": 440,
+      "color": "network",
+      "inputs": [
+        { "id": "in-1", "label": "UPLINK", "alias": "Trunk regia", "connector": "rj45" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "PORT 1", "alias": "Workstation", "connector": "rj45" },
+        { "id": "out-2", "label": "PORT 2", "alias": "Codec IP", "connector": "rj45" }
+      ]
+    },
+    {
+      "id": "n8",
+      "type": "WORKSTATION",
+      "title": "PC WORKSTATION",
+      "subtitle": "Playout + streamer",
+      "icon": "fa-solid fa-desktop",
+      "x": 1080,
+      "y": 380,
+      "color": "green",
+      "inputs": [
+        { "id": "in-1", "label": "LAN", "alias": "Dante RX", "connector": "rj45" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "LAN OUT", "alias": "Dante TX", "connector": "rj45" }
+      ]
+    },
+    {
+      "id": "n9",
+      "type": "APP_STREAMER",
+      "title": "STREAMER WEB",
+      "subtitle": "Icecast / HLS",
+      "icon": "fa-solid fa-tower-broadcast",
+      "x": 1400,
+      "y": 380,
+      "color": "accent",
+      "hostNodeId": "n8",
+      "inputs": [
+        { "id": "in-1", "label": "AUDIO IN", "alias": "Programma", "connector": "none" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "STREAM", "alias": "Icecast / SRT", "connector": "rj45" }
+      ]
+    },
+    {
+      "id": "n10",
+      "type": "CODEC_IP",
+      "title": "CODEC IP / STL",
+      "subtitle": "Link verso sito TX",
+      "icon": "fa-solid fa-globe",
+      "x": 440,
+      "y": 440,
+      "color": "orange",
+      "inputs": [
+        { "id": "in-1", "label": "IP IN", "alias": "Audio da rete", "connector": "rj45" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "IP OUT", "alias": "STL verso colle", "connector": "rj45" }
+      ]
+    },
+    {
+      "id": "n11",
+      "type": "UPS",
+      "title": "GRUPPO DI CONTINUITA",
+      "subtitle": "3 kVA regia",
+      "icon": "fa-solid fa-battery-full",
+      "x": 120,
+      "y": 560,
+      "color": "red",
+      "inputs": [
+        { "id": "in-1", "label": "RETE", "alias": "Rete elettrica", "connector": "none" }
+      ],
+      "outputs": [
+        { "id": "out-1", "label": "UPS OUT", "alias": "Alimentazione regia", "connector": "none" }
+      ]
+    },
+    {
+      "id": "n12",
+      "type": "NOTE",
+      "title": "NOTE DI PROGETTO",
+      "subtitle": "Collegare il codec di backup prima della messa in onda.",
+      "icon": "fa-solid fa-note-sticky",
+      "x": 1080,
+      "y": 560,
+      "color": "slate",
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "fromNode": "n1",
+      "fromPort": 0,
+      "toNode": "n3",
+      "toPort": 0,
+      "label": "PLAYOUT",
+      "signalType": "IP_DANTE",
+      "color": "#00e676",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c2",
+      "fromNode": "n2",
+      "fromPort": 0,
+      "toNode": "n3",
+      "toPort": 1,
+      "label": "MIC",
+      "signalType": "ANALOG",
+      "color": "#ff3333",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c3",
+      "fromNode": "n3",
+      "fromPort": 0,
+      "toNode": "n4",
+      "toPort": 0,
+      "label": "PGM",
+      "signalType": "DIGITAL",
+      "color": "#00e5ff",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c4",
+      "fromNode": "n4",
+      "fromPort": 1,
+      "toNode": "n5",
+      "toPort": 0,
+      "label": "MPX",
+      "signalType": "MPX",
+      "color": "#ffcc00",
+      "dash": "6,4",
+      "arrow": "end"
+    },
+    {
+      "id": "c5",
+      "fromNode": "n5",
+      "fromPort": 0,
+      "toNode": "n6",
+      "toPort": 0,
+      "label": "MPX+RDS",
+      "signalType": "MPX",
+      "color": "#ffcc00",
+      "dash": "6,4",
+      "arrow": "end"
+    },
+    {
+      "id": "c6",
+      "fromNode": "n7",
+      "fromPort": 0,
+      "toNode": "n8",
+      "toPort": 0,
+      "label": "DANTE",
+      "signalType": "IP_DANTE",
+      "color": "#00e676",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c7",
+      "fromNode": "n7",
+      "fromPort": 1,
+      "toNode": "n10",
+      "toPort": 0,
+      "label": "AoIP",
+      "signalType": "IP_DANTE",
+      "color": "#00e676",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c8",
+      "fromNode": "n8",
+      "fromPort": 0,
+      "toNode": "n7",
+      "toPort": 0,
+      "label": "DANTE TX",
+      "signalType": "IP_DANTE",
+      "color": "#00e676",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c9",
+      "fromNode": "n4",
+      "fromPort": 0,
+      "toNode": "n9",
+      "toPort": 0,
+      "label": "PROGRAMMA",
+      "signalType": "DIGITAL",
+      "color": "#00e5ff",
+      "dash": "none",
+      "arrow": "end"
+    },
+    {
+      "id": "c10",
+      "fromNode": "n11",
+      "fromPort": 0,
+      "toNode": "n6",
+      "toPort": 0,
+      "label": "230 V",
+      "signalType": "CUSTOM",
+      "color": "#ff1744",
+      "dash": "none",
+      "arrow": "none"
+    }
+  ],
+  "panX": 0,
+  "panY": 0,
+  "zoomLevel": 1,
+  "rackData": {
+    "version": 1,
+    "face": "front",
+    "bottomUp": true,
+    "racks": [
+      {
+        "id": "rack-1",
+        "name": "RACK-01 — REGIA",
+        "location": "Sala tecnica",
+        "totalU": 42,
+        "widthMm": 600,
+        "depthMm": 800,
+        "maxLoadKg": 400,
+        "x": 24,
+        "y": 24,
+        "notes": "Lasciare 1U libera sopra processori e amplificatori per l'aerazione.",
+        "items": [
+          {
+            "id": "ritem-1",
+            "type": "UPS",
+            "title": "GRUPPO DI CONTINUITA 3 kVA",
+            "startU": 1,
+            "u": 2,
+            "depth": 620,
+            "weight": 26,
+            "color": "#fbbf24",
+            "style": "ups",
+            "linkedNodeId": "n11",
+            "notes": "Alimenta regia e switch."
+          },
+          {
+            "id": "ritem-2",
+            "type": "PATCH_XLR",
+            "title": "PATCH PANEL XLR 16P",
+            "startU": 5,
+            "u": 1,
+            "depth": 120,
+            "weight": 2,
+            "color": "#f472b6",
+            "style": "patch_xlr",
+            "linkedNodeId": "",
+            "notes": "Linee microfoni studio."
+          },
+          {
+            "id": "ritem-3",
+            "type": "DSP",
+            "title": "PROCESSORE AUDIO DSP",
+            "startU": 9,
+            "u": 1,
+            "depth": 320,
+            "weight": 5,
+            "color": "#fb923c",
+            "style": "dsp",
+            "linkedNodeId": "n4",
+            "notes": "1U libera sopra."
+          },
+          {
+            "id": "ritem-4",
+            "type": "RDS_ENCODER",
+            "title": "ENCODER RDS",
+            "startU": 11,
+            "u": 1,
+            "depth": 260,
+            "weight": 3,
+            "color": "#fbbf24",
+            "style": "codec",
+            "linkedNodeId": "n5",
+            "notes": ""
+          },
+          {
+            "id": "ritem-5",
+            "type": "CODEC_IP",
+            "title": "CODEC IP / STL",
+            "startU": 13,
+            "u": 1,
+            "depth": 300,
+            "weight": 4,
+            "color": "#fbbf24",
+            "style": "codec",
+            "linkedNodeId": "n10",
+            "notes": "Link verso il sito TX."
+          },
+          {
+            "id": "ritem-6",
+            "type": "SWITCH",
+            "title": "SWITCH ETHERNET 24P",
+            "startU": 17,
+            "u": 1,
+            "depth": 340,
+            "weight": 5,
+            "color": "#60a5fa",
+            "style": "switch",
+            "linkedNodeId": "n7",
+            "notes": "VLAN audio Dante + controllo."
+          },
+          {
+            "id": "ritem-7",
+            "type": "SERVER_1U",
+            "title": "SERVER PLAYOUT 1U",
+            "startU": 21,
+            "u": 1,
+            "depth": 750,
+            "weight": 14,
+            "color": "#38bdf8",
+            "style": "server",
+            "linkedNodeId": "n8",
+            "notes": ""
+          },
+          {
+            "id": "ritem-8",
+            "type": "PATCH_RJ45",
+            "title": "PATCH PANEL RJ45 24P",
+            "startU": 24,
+            "u": 1,
+            "depth": 110,
+            "weight": 2,
+            "color": "#818cf8",
+            "style": "patch_rj45",
+            "linkedNodeId": "",
+            "notes": ""
+          },
+          {
+            "id": "ritem-9",
+            "type": "CABLE_MGR",
+            "title": "PASSACAVI 1U",
+            "startU": 26,
+            "u": 1,
+            "depth": 80,
+            "weight": 1,
+            "color": "#64748b",
+            "style": "cable",
+            "linkedNodeId": "",
+            "notes": ""
+          },
+          {
+            "id": "ritem-10",
+            "type": "BLANK",
+            "title": "PANNELLO CIECO 1U",
+            "startU": 28,
+            "u": 1,
+            "depth": 15,
+            "weight": 0.5,
+            "color": "#475569",
+            "style": "blank",
+            "linkedNodeId": "",
+            "notes": ""
+          }
+        ]
+      },
+      {
+        "id": "rack-2",
+        "name": "RACK-02 — SITO TX",
+        "location": "Colle",
+        "totalU": 16,
+        "widthMm": 600,
+        "depthMm": 600,
+        "maxLoadKg": 250,
+        "x": 560,
+        "y": 24,
+        "notes": "Armadio da 16U nel container del sito di trasmissione.",
+        "items": [
+          {
+            "id": "ritem-11",
+            "type": "RF_RX",
+            "title": "RICEVITORE RF / TUNER",
+            "startU": 2,
+            "u": 1,
+            "depth": 380,
+            "weight": 6,
+            "color": "#38bdf8",
+            "style": "rf",
+            "linkedNodeId": "",
+            "notes": "Controllo fuori aria."
+          },
+          {
+            "id": "ritem-12",
+            "type": "RF_EXCITER",
+            "title": "ECCITATORE / TX 2U",
+            "startU": 6,
+            "u": 2,
+            "depth": 520,
+            "weight": 15,
+            "color": "#60a5fa",
+            "style": "rf",
+            "linkedNodeId": "n6",
+            "notes": "Lasciare 1U libera sopra."
+          },
+          {
+            "id": "ritem-13",
+            "type": "MONITOR_1U",
+            "title": "MONITOR RACK 1U",
+            "startU": 11,
+            "u": 1,
+            "depth": 400,
+            "weight": 7,
+            "color": "#94a3b8",
+            "style": "monitor",
+            "linkedNodeId": "",
+            "notes": ""
+          },
+          {
+            "id": "ritem-14",
+            "type": "PDU",
+            "title": "PDU MULTIPRESA 19\"",
+            "startU": 15,
+            "u": 1,
+            "depth": 90,
+            "weight": 2,
+            "color": "#f87171",
+            "style": "pdu",
+            "linkedNodeId": "",
+            "notes": ""
+          }
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "id": "note-1",
+        "x": 1080,
+        "y": 24,
+        "w": 262,
+        "text": "Flusso audio: playout e microfoni entrano nel mixer come Dante, il programma passa al DSP e poi al TX. Il codec IP è il backup."
+      }
+    ],
+    "custom": []
+  }
+}

@@ -1,0 +1,113 @@
+BROADCAST DIAGRAM STUDIO — FUNZIONALITA'
+================================================================
+Editor di schemi a blocchi per impianti radio, TV e regia, con vista
+armadi rack 19" integrata. Funziona offline su Windows (app desktop)
+oppure in un browser aprendo il file HTML unico.
+
+
+AVVIO
+--------------------------------
+- App desktop: eseguire BroadcastDiagramStudio.exe. Nessuna installazione,
+  nessuna connessione richiesta.
+- Versione web: aprire "BroadcastDiagramStudio.html" con Chrome, Edge o
+  Firefox. Le librerie sono dentro il file, non serve internet.
+
+All'apertura c'e' la schermata iniziale con i progetti recenti, i
+preferiti e i modelli pronti (schema vuoto, catena FM, rete Dante).
+"Nuovo Diagramma" crea un progetto pulito, anche senza nessun armadio.
+
+
+SCHEMA A BLOCCHI
+--------------------------------
+- Blocchi trascinabili dal catalogo laterale, con porte di ingresso e
+  uscita nominate e alias per ogni porta.
+- Tipi di connettore per ogni porta: XLR maschio/femmina, jack, RCA,
+  BNC (MPX o SDI), RJ45, HDMI, seriale/GPI.
+- Collega nodi porta-porta in modalita "Collega": il cavo e' sempre
+  agganciato alle due porte giuste.
+- Tipi di segnale con colore e tratteggio: analogico, digitale AES/EBU,
+  MPX, rete/Dante, video, LAN/dati, GPI/GPO, personalizzato.
+- Preset di colore dei cavi personali: si salvano dal pannello della
+  linea e si richiamano con un clic.
+- Codici cavo automatici C-01, C-02... oppure codice scritto a mano.
+- Blocchi software (streamer, DSP, playout) agganciabili a un blocco
+  hardware; il collegamento viene riportato nel PDF.
+- Porte di ingresso e uscita: si aggiungono, si duplicano e si possono
+  eliminare tutte (anche restare senza nessun ingresso o uscita).
+- Blocchi nota con testo libero su piu' righe; il PDF rispetta gli a capo.
+- Blocchi personalizzati salvabili, duplicazione, libreria di icone e colori.
+
+
+MODALITA' DI LAVORO E VISTA
+--------------------------------
+- Quattro modalita': Seleziona, Vista (spotlight sulle linee dei blocchi
+  scelti), Manina (sposta la tela), Collega.
+- Zoom, adatta allo schermo, mini-mappa, percorsi del segnale a monte e
+  a valle, codici cavo mostrabili o nascondibili.
+- Auto-Layout: ridispone i blocchi per flusso di segnale riducendo gli
+  incroci.
+- Undo sull'ultima modifica.
+
+
+ARMADI RACK 19"
+--------------------------------
+- Disegno in unita' U (1U = 44,45 mm) con facciata frontale e posteriore
+  di ogni apparato.
+- Libreria di apparati (matrici, DSP, codec, RDS, server, switch, patch
+  panel, UPS, PDU, ripiani, passacavi...) e modelli personalizzati creati
+  dai propri apparati.
+- Trascinamento sulle unita' libere, riordino, duplicazione, controllo
+  degli ingombri e del peso, profondita' in mm.
+- Ogni apparato si collega al blocco dello schema: porte, connettori e
+  codici cavo vengono riportati nella distinta.
+- Unita' totali anche fuori standard (per esempio 3U) oltre ai valori
+  predefiniti.
+- Apparati diversi su fronte e retro nella stessa unita' (per esempio uno
+  switch sul fronte e una ciabatta elettrica dietro).
+- Apparati interni: occupano le U ma non si vedono nelle due viste.
+- Note dell'armadio con testo su piu' righe.
+- Note libere sul canvas affianco agli armadi.
+- Annulla dedicato alla vista armadi: non tocca lo schema.
+- Da zero a quanti armadi servono: il progetto puo' restare anche senza
+  armadi, e si possono eliminare tutti.
+
+
+ASSISTENTE IA
+--------------------------------
+- Pannello "Disegna con AI": si descrive l'impianto in italiano e l'IA
+  restituisce il JSON del progetto, applicabile al canvas con un clic.
+- Provider: Gemini, Groq, OpenAI, Ollama locale e altri (Z.ai e Freebuff
+  solo nell'app desktop). Chiave API salvata nel browser oppure cifrata
+  nel profilo Windows (DPAPI) nella versione desktop.
+- Modalita' manuale: si incolla il JSON di un'altra AI e si applica.
+
+
+FILE DI PROGETTO
+--------------------------------
+- Salva / Apri / Salva con nome (desktop) e Importa / Esporta JSON
+  (browser). Al progetto si allegano schema, armadi e note.
+- Cronologia progetti recenti e preferiti.
+- Salvataggio automatico in locale: a ogni apertura, quando si crea o si
+  importa un progetto e poi ogni 10 minuti; anche la vista armadi viene
+  ripristinata all'avvio.
+
+
+PDF DI PROGETTO
+--------------------------------
+- Prima pagina: riepilogo impianto (blocchi, cavi, segnali, armadi,
+  note) con legenda.
+- Schema di impianto con ID cavi.
+- Distinta cavi completa e tabella apparati, associazioni host.
+- Vista armadi: rendering del canvas, tavole fronte e retro, una pagina
+  per armadio con distinta cavi e riferimenti allo schema.
+- Formato A4, o A3 in orizzontale per schemi molto larghi.
+
+
+FILE PER LE AI
+--------------------------------
+Nella cartella "AI":
+- Prompt-per-AI.txt      testo da incollare in ChatGPT/Gemini/Claude
+                         per fargli scrivere gli schemi.
+- Formato-Progetto-JSON.md  descrizione completa dei campi del file JSON.
+- Esempio-Progetto.json  progetto di esempio pronto da importare.
+================================================================
